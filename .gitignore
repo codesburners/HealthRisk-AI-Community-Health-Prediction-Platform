@@ -1,0 +1,32 @@
+# General build and IDE
+/target/
+/.idea/
+/.vscode/
+__pycache__/
+*.class
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+
+# Datasets
+/datasets/
+
+# Generated logs and raw data files
+/*.txt
+frontend/*.txt
+/*.csv
+/air50.json
+/whosis1.json
+/ml-model-params.json
+/mvnw_logs*
+/runtime_logs*
+/spring_output*
+/whosis_raw*
+/who_raw*
+/who_indicators*
+
+# OS generated files
+.DS_Store
+Thumbs.db

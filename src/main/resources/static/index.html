@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthRisk AI | Community Health Intelligence Platform</title>
+    <meta name="description"
+        content="AI-powered community health risk assessment and resource optimization for South India">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --primary: #7c3aed;
+            --primary-light: #a78bfa;
+            --primary-glow: rgba(124, 58, 237, 0.35);
+            --accent: #06b6d4;
+            --accent-light: #67e8f9;
+            --bg-deep: #0a0a0f;
+            --bg-card: rgba(15, 15, 25, 0.85);
+            --bg-card-hover: rgba(25, 25, 40, 0.9);
+            --border: rgba(255, 255, 255, 0.06);
+            --border-hover: rgba(255, 255, 255, 0.12);
+            --text: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --success: #22c55e;
+            --success-bg: rgba(34, 197, 94, 0.1);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --danger: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.1);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+            --shadow-lg: 0 25px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-deep);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ─── NAVBAR ──────────────────────────── */
+        .navbar {
+            height: 56px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(10, 10, 15, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-mark {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 14px;
+            color: white;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .logo-name {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+        }
+
+        .logo-name span {
+            color: var(--primary-light);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--success);
+            background: var(--success-bg);
+            padding: 4px 12px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse-dot 2s ease infinite;
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: var(--radius-xs);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--border-hover);
+            color: var(--text);
+        }
+
+        .btn i {
+            font-size: 12px;
+        }
+
+        /* ─── MAIN LAYOUT ─────────────────────── */
+        .main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 340px 1fr 400px;
+            grid-template-rows: 1fr;
+            gap: 0;
+            height: calc(100vh - 56px);
+            overflow: hidden;
+        }
+
+        /* ─── LEFT SIDEBAR ────────────────────── */
+        .sidebar {
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            background: rgba(10, 10, 18, 0.6);
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .search-box {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px 10px 36px;
+            color: var(--text);
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            background: rgba(124, 58, 237, 0.05);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-wrap {
+            position: relative;
+        }
+
+        .search-wrap i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .region-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .region-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .region-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+        }
+
+        .state-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 8px 6px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+        }
+
+        .state-color-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+        }
+
+        .region-card {
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid transparent;
+            margin-bottom: 2px;
+        }
+
+        .region-card:hover {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: var(--border);
+        }
+
+        .region-card.active {
+            background: rgba(124, 58, 237, 0.08);
+            border-color: rgba(124, 58, 237, 0.3);
+        }
+
+        .region-name {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .region-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .region-meta .sep {
+            opacity: 0.3;
+        }
+
+        /* ─── ALERTS SECTION ──────────────────── */
+        .alerts-section {
+            border-top: 1px solid var(--border);
+            padding: 12px 16px;
+            max-height: 160px;
+        }
+
+        .section-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-title i {
+            font-size: 10px;
+        }
+
+        .alert-list {
+            overflow-y: auto;
+            max-height: 110px;
+        }
+
+        .alert-item {
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+        }
+
+        .alert-item:last-child {
+            border: none;
+        }
+
+        .alert-severity {
+            font-size: 10px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .alert-severity.critical {
+            color: var(--danger);
+        }
+
+        .alert-severity.warning {
+            color: var(--warning);
+        }
+
+        .alert-severity.high {
+            color: var(--danger);
+        }
+
+        .alert-msg {
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ─── MAP SECTION ─────────────────────── */
+        .map-container {
+            position: relative;
+            background: #0d1117;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 500;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px 14px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent-light);
+            pointer-events: none;
+        }
+
+        .map-legend {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            z-index: 500;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+        }
+
+        /* Leaflet overrides */
+        .leaflet-container {
+            background: #0d1117 !important;
+        }
+
+        .leaflet-control-zoom {
+            border: 1px solid var(--border) !important;
+        }
+
+        .leaflet-control-zoom a {
+            background: var(--bg-card) !important;
+            color: var(--text) !important;
+            border-bottom: 1px solid var(--border) !important;
+        }
+
+        .leaflet-control-zoom a:hover {
+            background: var(--bg-card-hover) !important;
+        }
+
+        .custom-tooltip {
+            background: rgba(10, 10, 20, 0.95) !important;
+            border: 1px solid var(--border) !important;
+            border-radius: 8px !important;
+            padding: 8px 12px !important;
+            font-family: 'Inter', sans-serif !important;
+            font-size: 12px !important;
+            color: var(--text) !important;
+            box-shadow: var(--shadow-lg) !important;
+        }
+
+        .custom-tooltip::before {
+            border-top-color: rgba(10, 10, 20, 0.95) !important;
+        }
+
+        /* ─── RIGHT PANEL ─────────────────────── */
+        .details-panel {
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            background: rgba(10, 10, 18, 0.6);
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .details-panel::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .details-panel::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+        }
+
+        /* Welcome State */
+        .welcome-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .welcome-icon {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.2), rgba(6, 182, 212, 0.2));
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            font-size: 24px;
+            color: var(--primary-light);
+            margin-bottom: 20px;
+        }
+
+        .welcome-state h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .welcome-state p {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            max-width: 260px;
+        }
+
+        /* Detail View */
+        .detail-view {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .detail-view::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .detail-view::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+        }
+
+        .detail-header {
+            padding: 20px 20px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .risk-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .risk-badge.low {
+            background: var(--success-bg);
+            color: var(--success);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .risk-badge.medium {
+            background: var(--warning-bg);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .risk-badge.high {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .detail-region-name {
+            font-size: 22px;
+            font-weight: 800;
+            margin: 8px 0 2px;
+            letter-spacing: -0.02em;
+        }
+
+        .detail-location {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .stat-value.success {
+            color: var(--success);
+        }
+
+        .stat-value.warning {
+            color: var(--warning);
+        }
+
+        .stat-value.danger {
+            color: var(--danger);
+        }
+
+        /* Panel Section */
+        .panel-section {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-section:last-child {
+            border-bottom: none;
+        }
+
+        .panel-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .panel-title i {
+            font-size: 10px;
+            color: var(--primary-light);
+        }
+
+        /* ML Info Items */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+        }
+
+        .info-label i {
+            font-size: 11px;
+            color: var(--primary-light);
+            opacity: 0.6;
+        }
+
+        .info-value {
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        /* Feature Importance Bars */
+        .feature-bar-group {
+            margin-top: 12px;
+        }
+
+        .feature-bar-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .feature-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .feature-name {
+            font-size: 11px;
+            color: var(--text-secondary);
+            width: 100px;
+            flex-shrink: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .feature-bar-track {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .feature-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .feature-pct {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text);
+            width: 40px;
+            text-align: right;
+        }
+
+        /* Forecast Card */
+        .forecast-card {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.08), rgba(6, 182, 212, 0.08));
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: var(--radius);
+            padding: 16px;
+        }
+
+        .forecast-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .forecast-metric {
+            font-size: 11px;
+        }
+
+        .forecast-metric .label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .forecast-metric .val {
+            font-weight: 700;
+            color: var(--text);
+            margin-top: 2px;
+        }
+
+        /* Resource Cards */
+        .resource-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            margin-bottom: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .resource-card:hover {
+            border-color: var(--border-hover);
+        }
+
+        .resource-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .resource-type {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .resource-type i {
+            font-size: 13px;
+            color: var(--primary-light);
+            opacity: 0.7;
+        }
+
+        .resource-qty {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--primary-light);
+        }
+
+        .resource-bar-track {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .resource-bar-value {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 0.5s ease;
+        }
+
+        .resource-meta {
+            font-size: 10px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Rationale */
+        .rationale {
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            font-style: italic;
+            margin-top: 8px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: var(--radius-xs);
+            border-left: 2px solid var(--primary);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="logo">
+            <div class="logo-mark">H</div>
+            <div class="logo-name">Health<span>Risk</span> AI</div>
+        </div>
+        <div class="nav-right">
+            <div class="status-pill">
+                <div class="status-dot"></div>
+                ML Engine Active
+            </div>
+            <button class="btn" onclick="syncData()">
+                <i class="fas fa-arrows-rotate"></i> Sync Data
+            </button>
+        </div>
+    </nav>
+
+    <!-- MAIN LAYOUT -->
+    <div class="main">
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+            <div class="search-box">
+                <div class="search-wrap">
+                    <i class="fas fa-magnifying-glass"></i>
+                    <input type="text" class="search-input" id="regionSearch" placeholder="Search districts..."
+                        onkeyup="filterRegions()">
+                </div>
+            </div>
+
+            <div class="region-list" id="regionList">
+                <div class="empty-state">Loading regions...</div>
+            </div>
+
+            <div class="alerts-section">
+                <div class="section-title">
+                    <i class="fas fa-triangle-exclamation"></i> Active Alerts
+                </div>
+                <div class="alert-list" id="alertList">
+                    <div class="empty-state">Scanning...</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAP -->
+        <section class="map-container">
+            <div id="map"></div>
+            <div class="map-overlay">
+                <i class="fas fa-satellite-dish"></i> South India Health Network
+            </div>
+            <div class="map-legend" id="mapLegend"></div>
+        </section>
+
+        <!-- RIGHT PANEL -->
+        <aside class="details-panel">
+            <div class="welcome-state" id="welcomeState">
+                <div class="welcome-icon">
+                    <i class="fas fa-chart-network"></i>
+                </div>
+                <h3>Intelligence Hub</h3>
+                <p>Select a region from the sidebar or click a marker on the map to view health risk analytics.</p>
+            </div>
+
+            <div class="detail-view" id="detailView">
+                <div class="detail-header">
+                    <span class="risk-badge low" id="riskBadge">STABLE</span>
+                    <h1 class="detail-region-name" id="regionName">—</h1>
+                    <div class="detail-location" id="regionLoc">—</div>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="stat-label">Risk Score</div>
+                        <div class="stat-value" id="riskScoreVal">—</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Population</div>
+                        <div class="stat-value" id="popVal" style="font-size:15px;">—</div>
+                    </div>
+                </div>
+
+                <!-- ML Prediction -->
+                <div class="panel-section" id="mlSection">
+                    <div class="panel-title">
+                        <i class="fas fa-brain"></i> ML Prediction
+                    </div>
+                    <div id="mlContent"></div>
+                </div>
+
+                <!-- ETS Forecast -->
+                <div class="panel-section" id="forecastSection">
+                    <div class="panel-title">
+                        <i class="fas fa-chart-line"></i> Time-Series Forecast
+                    </div>
+                    <div id="forecastContent"></div>
+                </div>
+
+                <!-- Resource Allocation -->
+                <div class="panel-section" id="resourceSection">
+                    <div class="panel-title">
+                        <i class="fas fa-cubes-stacked"></i> Resource Allocation
+                    </div>
+                    <div id="resourceContent"></div>
+                </div>
+
+                <!-- AI Rationale -->
+                <div class="panel-section">
+                    <div class="panel-title">
+                        <i class="fas fa-lightbulb"></i> AI Rationale
+                    </div>
+                    <div class="rationale" id="aiRationale">Awaiting analysis...</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // ─── STATE ───────────────────────────────
+        let map, markers = {}, allRegions = [];
+        const stateColors = {
+            'Tamil Nadu': '#7c3aed',
+            'Karnataka': '#06b6d4',
+            'Kerala': '#22c55e',
+            'Andhra Pradesh': '#f59e0b',
+            'Telangana': '#ec4899'
+        };
+        const classLabels = ['LOW', 'MEDIUM', 'HIGH'];
+
+        // ─── MAP INIT ────────────────────────────
+        function initMap() {
+            map = L.map('map', {
+                zoomControl: false,
+                attributionControl: false
+            }).setView([13.5, 78.5], 6);
+
+            // OpenStreetMap tiles (reliable, always works)
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+            // Build legend
+            const legend = document.getElementById('mapLegend');
+            legend.innerHTML = Object.entries(stateColors).map(([state, color]) => `
+                <div class="legend-item">
+                    <div class="legend-dot" style="background:${color}"></div>
+                    ${state}
+                </div>
+            `).join('');
+        }
+
+        // ─── DATA FETCH ──────────────────────────
+        async function refreshAll() {
+            await Promise.all([fetchRegions(), fetchAlerts()]);
+        }
+
+        async function fetchRegions() {
+            try {
+                const res = await fetch('/api/regions');
+                allRegions = await res.json();
+                renderRegions(allRegions);
+                renderMarkers(allRegions);
+            } catch (e) { console.error('Region fetch error:', e); }
+        }
+
+        async function fetchAlerts() {
+            try {
+                const res = await fetch('/api/alerts');
+                const alerts = await res.json();
+                renderAlerts(alerts);
+            } catch (e) { console.error('Alert fetch error:', e); }
+        }
+
+        async function syncData() {
+            const btn = document.querySelector('.btn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing...';
+            btn.disabled = true;
+            try {
+                await fetch('/api/data/reset');
+                await refreshAll();
+            } catch (e) { console.error('Sync error:', e); }
+            btn.innerHTML = orig;
+            btn.disabled = false;
+        }
+
+        function filterRegions() {
+            const q = document.getElementById('regionSearch').value.toLowerCase();
+            const filtered = allRegions.filter(r =>
+                r.name.toLowerCase().includes(q) ||
+                r.state.toLowerCase().includes(q) ||
+                (r.district && r.district.toLowerCase().includes(q))
+            );
+            renderRegions(filtered);
+        }
+
+        // ─── RENDER: REGIONS ─────────────────────
+        function renderRegions(regions) {
+            const el = document.getElementById('regionList');
+            if (!regions || !regions.length) {
+                el.innerHTML = '<div class="empty-state">No regions found. Click "Sync Data".</div>';
+                return;
+            }
+
+            const grouped = regions.reduce((acc, r) => {
+                (acc[r.state] = acc[r.state] || []).push(r);
+                return acc;
+            }, {});
+
+            el.innerHTML = Object.entries(grouped).map(([state, districts]) => `
+                <div class="state-label">
+                    <div class="state-color-dot" style="background:${stateColors[state] || '#6366f1'}"></div>
+                    ${state} <span style="opacity:0.5">(${districts.length})</span>
+                </div>
+                ${districts.map(r => `
+                    <div class="region-card" id="rc-${r.id}"
+                         onclick="selectRegion(${r.id}, ${r.latitude}, ${r.longitude})">
+                        <div class="region-name">${r.name}</div>
+                        <div class="region-meta">
+                            <span>${r.district || r.city}</span>
+                            <span class="sep">·</span>
+                            <span>${r.populationCount ? r.populationCount.toLocaleString() : (r.populationDensity + '/km²')}</span>
+                        </div>
+                    </div>
+                `).join('')}
+            `).join('');
+        }
+
+        // ─── RENDER: MAP MARKERS ─────────────────
+        function renderMarkers(regions) {
+            Object.values(markers).forEach(m => map.removeLayer(m));
+            markers = {};
+
+            regions.forEach(r => {
+                if (!r.latitude || !r.longitude) return;
+                const color = stateColors[r.state] || '#6366f1';
+
+                const marker = L.circleMarker([r.latitude, r.longitude], {
+                    radius: 8,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 0.9,
+                    fillOpacity: 0.75
+                }).addTo(map);
+
+                marker.on('mouseover', function () { this.setRadius(12); this.openTooltip(); });
+                marker.on('mouseout', function () { this.setRadius(8); this.closeTooltip(); });
+                marker.on('click', () => selectRegion(r.id, r.latitude, r.longitude));
+
+                marker.bindTooltip(`<b>${r.name}</b><br>${r.district}, ${r.state}`, {
+                    direction: 'top', className: 'custom-tooltip', offset: [0, -8]
+                });
+
+                markers[r.id] = marker;
+            });
+        }
+
+        // ─── RENDER: ALERTS ──────────────────────
+        function renderAlerts(alerts) {
+            const el = document.getElementById('alertList');
+            if (!alerts || !alerts.length) {
+                el.innerHTML = '<div class="empty-state">No active alerts</div>';
+                return;
+            }
+            el.innerHTML = alerts.slice(0, 8).map(a => `
+                <div class="alert-item">
+                    <div class="alert-severity ${a.severity === 'CRITICAL' ? 'critical' : 'warning'}">
+                        <i class="fas fa-circle" style="font-size:5px"></i>
+                        ${a.severity}
+                    </div>
+                    <div class="alert-msg">${a.message}</div>
+                </div>
+            `).join('');
+        }
+
+        // ─── SELECT REGION ───────────────────────
+        async function selectRegion(id, lat, lon) {
+            // Active state
+            document.querySelectorAll('.region-card').forEach(el => el.classList.remove('active'));
+            const card = document.getElementById(`rc-${id}`);
+            if (card) card.classList.add('active');
+
+            // Fly map
+            if (lat && lon) map.flyTo([lat, lon], 9, { animate: true, duration: 1.2 });
+
+            // Show detail view
+            document.getElementById('welcomeState').style.display = 'none';
+            document.getElementById('detailView').style.display = 'flex';
+
+            try {
+                const [riskData, resources, region, mlData, forecastData] = await Promise.all([
+                    fetch('/api/risk-scores/' + id).then(r => r.json()),
+                    fetch('/api/resources/' + id).then(r => r.json()),
+                    fetch('/api/regions').then(r => r.json()).then(list => list.find(r => r.id === id)),
+                    fetch('/api/prediction/ml/' + id).then(r => r.json()).catch(() => null),
+                    fetch('/api/prediction/forecast/' + id).then(r => r.json()).catch(() => null)
+                ]);
+
+                const risk = Array.isArray(riskData) ? (riskData[0] || {}) : (riskData || {});
+                const score = risk.score || 0;
+                const level = score > 70 ? 'high' : score > 40 ? 'medium' : 'low';
+                const levelLabel = score > 70 ? 'CRITICAL' : score > 40 ? 'ELEVATED' : 'STABLE';
+
+                // Header
+                document.getElementById('regionName').textContent = region?.name || 'Region ' + id;
+                document.getElementById('regionLoc').textContent = region ? `${region.district || ''}, ${region.state}` : '';
+
+                // Badge
+                const badge = document.getElementById('riskBadge');
+                badge.textContent = levelLabel;
+                badge.className = `risk-badge ${level}`;
+
+                // Stats
+                const scoreVal = document.getElementById('riskScoreVal');
+                scoreVal.textContent = score.toFixed(1);
+                scoreVal.className = `stat-value ${level === 'high' ? 'danger' : level === 'medium' ? 'warning' : 'success'}`;
+                document.getElementById('popVal').textContent = region?.populationCount ? region.populationCount.toLocaleString() : 'N/A';
+
+                // ── ML SECTION ──
+                let mlHtml = '';
+                if (mlData && mlData.probabilities) {
+                    const modelName = mlData.modelType === 'RANDOM_FOREST' ? 'Random Forest (50 trees)' : 'Logistic Regression';
+                    const conf = mlData.confidence ? (mlData.confidence * 100).toFixed(1) : '—';
+
+                    mlHtml += `
+                        <div class="info-row">
+                            <div class="info-label"><i class="fas fa-microchip"></i> Model</div>
+                            <div class="info-value">${modelName}</div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label"><i class="fas fa-bullseye"></i> Confidence</div>
+                            <div class="info-value">${conf}%</div>
+                        </div>
+                        <div class="info-row">
+                            <div class="info-label"><i class="fas fa-tag"></i> Prediction</div>
+                            <div class="info-value">${mlData.predictedCategory || 'LOW'}</div>
+                        </div>
+                    `;
+
+                    // Class probabilities
+                    if (Array.isArray(mlData.probabilities)) {
+                        mlData.probabilities.forEach((prob, i) => {
+                            const cls = classLabels[i] || 'Class ' + i;
+                            const pct = (prob * 100).toFixed(1);
+                            mlHtml += `
+                                <div class="info-row">
+                                    <div class="info-label"><i class="fas fa-chart-simple"></i> ${cls}</div>
+                                    <div class="info-value">${pct}%</div>
+                                </div>
+                            `;
+                        });
+                    }
+
+                    // Feature importance
+                    if (mlData.featureImportance && mlData.featureNames) {
+                        const features = mlData.featureNames.map((name, i) => ({
+                            name, importance: mlData.featureImportance[i] || 0
+                        })).sort((a, b) => b.importance - a.importance).slice(0, 5);
+
+                        mlHtml += `<div class="feature-bar-group">
+                            <div class="feature-bar-label">Feature Importance (Mutual Information)</div>`;
+                        features.forEach(f => {
+                            const pct = (f.importance * 100).toFixed(1);
+                            mlHtml += `
+                                <div class="feature-row animate-in">
+                                    <div class="feature-name" title="${f.name}">${f.name}</div>
+                                    <div class="feature-bar-track">
+                                        <div class="feature-bar-fill" style="width:${pct}%"></div>
+                                    </div>
+                                    <div class="feature-pct">${pct}%</div>
+                                </div>`;
+                        });
+                        mlHtml += '</div>';
+                    }
+                } else {
+                    mlHtml = `
+                        <div class="info-row">
+                            <div class="info-label"><i class="fas fa-shield"></i> Risk Level</div>
+                            <div class="info-value">${risk.riskLevel || 'LOW'}</div>
+                        </div>
+                    `;
+                }
+                document.getElementById('mlContent').innerHTML = mlHtml;
+
+                // ── FORECAST SECTION ──
+                if (forecastData) {
+                    const trend = forecastData.trendDirection || 'STABLE';
+                    const trendColor = trend === 'INCREASING' ? 'var(--danger)' : trend === 'DECREASING' ? 'var(--success)' : 'var(--accent-light)';
+                    document.getElementById('forecastContent').innerHTML = `
+                        <div class="forecast-card animate-in">
+                            <div style="display:flex;justify-content:space-between;align-items:center;">
+                                <div>
+                                    <div style="font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;">Trend</div>
+                                    <div style="font-size:18px;font-weight:800;color:${trendColor};margin-top:2px;">${trend}</div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;">Forecasted Score</div>
+                                    <div style="font-size:18px;font-weight:800;margin-top:2px;">${forecastData.forecastedScore ? forecastData.forecastedScore.toFixed(1) : '—'}</div>
+                                </div>
+                            </div>
+                            <div class="forecast-grid">
+                                <div class="forecast-metric">
+                                    <div class="label">95% CI Low</div>
+                                    <div class="val">${forecastData.confidenceLow ? forecastData.confidenceLow.toFixed(1) : '—'}</div>
+                                </div>
+                                <div class="forecast-metric">
+                                    <div class="label">95% CI High</div>
+                                    <div class="val">${forecastData.confidenceHigh ? forecastData.confidenceHigh.toFixed(1) : '—'}</div>
+                                </div>
+                                <div class="forecast-metric">
+                                    <div class="label">Opt. Alpha (α)</div>
+                                    <div class="val">${forecastData.optimizedAlpha ? forecastData.optimizedAlpha.toFixed(2) : '—'}</div>
+                                </div>
+                                <div class="forecast-metric">
+                                    <div class="label">Opt. Beta (β)</div>
+                                    <div class="val">${forecastData.optimizedBeta ? forecastData.optimizedBeta.toFixed(2) : '—'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('forecastContent').innerHTML = '<div class="empty-state">Insufficient history for forecast</div>';
+                }
+
+                // ── RESOURCE SECTION ──
+                const resItems = [
+                    { label: 'Ambulances', icon: 'fa-truck-medical', eff: 1.60, qty: resources?.ambulances || 0 },
+                    { label: 'Mobile Clinics', icon: 'fa-hospital', eff: 1.14, qty: resources?.mobileClinics || 0 },
+                    { label: 'Vaccination Units', icon: 'fa-syringe', eff: 1.20, qty: resources?.vaccinationUnits || 0 },
+                    { label: 'Diagnostic Labs', icon: 'fa-microscope', eff: 0.89, qty: resources?.diagnosticCamps || 0 }
+                ].filter(r => r.qty > 0);
+
+                if (resItems.length) {
+                    document.getElementById('resourceContent').innerHTML = resItems.map(r => `
+                        <div class="resource-card animate-in">
+                            <div class="resource-header">
+                                <div class="resource-type">
+                                    <i class="fas ${r.icon}"></i> ${r.label}
+                                </div>
+                                <div class="resource-qty">${r.qty}</div>
+                            </div>
+                            <div class="resource-bar-track">
+                                <div class="resource-bar-value" style="width:${Math.min((r.qty / 10) * 100, 100)}%"></div>
+                            </div>
+                            <div class="resource-meta">
+                                <span>Efficiency: ${r.eff.toFixed(2)}</span>
+                                <span>${resources?.status || 'DEPLOYED'}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    document.getElementById('resourceContent').innerHTML = '<div class="empty-state">No resources allocated</div>';
+                }
+
+                // ── RATIONALE ──
+                const rationales = risk.rationale ? (Array.isArray(risk.rationale) ? risk.rationale : [risk.rationale]) : [];
+                document.getElementById('aiRationale').textContent = rationales.length > 0 ? rationales.join(' • ') :
+                    (score > 60 ? 'High risk detected. Recommend activating field response protocols and prioritizing vaccine distribution.' :
+                        'Region within baseline parameters. Standard monitoring protocols active. No immediate intervention required.');
+
+            } catch (err) {
+                console.error('Region load error:', err);
+                document.getElementById('aiRationale').textContent = 'Error: ' + err.message;
+            }
+        }
+
+        // ─── INIT ────────────────────────────────
+        window.onload = () => {
+            initMap();
+            refreshAll();
+            setInterval(refreshAll, 60000);
+        };
+    </script>
+</body>
+
+</html>
